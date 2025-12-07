@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>1分ごとに鳴るタイマー</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin-top: 60px;
+  }
+  #time {
+    font-size: 48px;
+    margin: 20px 0;
+  }
+  button {
+    font-size: 20px;
+    padding: 10px 30px;
+    margin: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>1分ごとタイマー</h1>
+<div id="time">00:00</div>
+
+<button id="start">スタート</button>
+<button id="stop">ストップ</button>
+
+<script>
+let startTime = null;
+let timerInterval = null;
+let beepInterval = null;
+let audioCtx = null;
+
+function formatTime(ms) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
+
+function playBeep() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  const oscillator = audioCtx.createOscillator();
+  const gainNode = audioCtx.createGain();
+
+  oscillator.frequency.value = 1000; // 「ぴ」
+  gainNode.gain.value = 0.1;
+
+  oscillator.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  oscillator.start();
+  oscillator.stop(audioCtx.currentTime + 0.1); // 0.1秒だけ鳴らす
+}
+
+document.getElementById("start").onclick = () => {
+  if (timerInterval) return;
+
+  startTime = Date.now();
+
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    document.getElementById("time").textContent = formatTime(elapsed);
+  }, 200);
+
+  // 次の「ちょうど1分」から鳴らす
+  const delay = 60000 - ((Date.now() - startTime) % 60000);
+
+  setTimeout(() => {
+    playBeep();
+    beepInterval = setInterval(playBeep, 60000);
+  }, delay);
+};
+
+document.getElementById("stop").onclick = () => {
+  clearInterval(timerInterval);
+  clearInterval(beepInterval);
+  timerInterval = null;
+  beepInterval = null;
+  document.getElementById("time").textContent = "00:00";
+};
+</script>
+
+</body>
+</html>
